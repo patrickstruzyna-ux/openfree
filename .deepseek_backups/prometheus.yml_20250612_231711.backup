@@ -1,0 +1,75 @@
+# Prometheus Hauptkonfigurationsdatei
+# Definiert globale Einstellungen, Scraping-Ziele und Speicherkonfiguration
+
+global:
+  # Standard-Intervall für das Scraping von Metriken
+  scrape_interval: 15s
+  # Intervall für die Auswertung von Regeln (Recording/Alerting)
+  evaluation_interval: 15s
+  # Externe Labels für alle Zeitreihen (Cluster-spezifische Kennung)
+  external_labels:
+    monitor: 'main-cluster'
+
+# Konfiguration für Alertmanager-Integration
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - alertmanager:9093  # Verbindung zum Alertmanager-Service
+
+# Pfade zu Regel-Dateien (für Alerting/Recording Rules)
+rule_files:
+  - 'alert.rules.yml'          # Basis-Alerting-Regeln
+  - 'recording_rules/*.rules'  # Alle Regeln im Verzeichnis
+
+# Konfiguration der Ziele, die von Prometheus gescraped werden
+scrape_configs:
+  # Selbstüberwachung des Prometheus-Servers
+  - job_name: 'prometheus'
+    # Überschreibt globales Scrape-Intervall für diesen Job
+    scrape_interval: 10s
+    scrape_timeout: 5s
+    static_configs:
+      - targets: ['localhost:9090']  # Lokaler Endpunkt
+
+  # Beispiel: Überwachung von Node-Exporters
+  - job_name: 'node-exporter'
+    # Dienstendpunkte via DNS-SRV Records entdecken
+    dns_sd_configs:
+      - names: ['tasks.node_exporter']
+        type: 'A'
+        port: 9100
+    # Metadaten-Relabeling für bessere Lesbarkeit
+    relabel_configs:
+      - source_labels: [__meta_dns_name]
+        target_label: instance
+
+  # Beispiel: Überwachung von Docker-Containern
+  - job_name: 'cadvisor'
+    static_configs:
+      - targets: ['cadvisor:8080']  # Docker-Monitoring-Endpunkt
+    # Metriken-Pfad anpassen (nicht-Standardpfad)
+    metrics_path: '/docker/metrics'
+
+# Konfiguration der Zeitreihendatenbank
+storage:
+  tsdb:
+    # Speicherort für die Zeitreihendaten
+    path: '/prometheus/data'  # Typischer Container-Pfad
+    # Aufbewahrungsdauer der Daten (15 Tage)
+    retention: 15d
+    # Kompression der Head-Block-Dateien aktivieren
+    wal_compression: true
+
+# Optionale Remote-Schreibziele (z.B. für Thanos)
+remote_write:
+  - url: 'http://thanos-receive:19291/api/v1/receive'
+    # Priorität für wichtige Metriken erhöhen
+    queue_config:
+      max_samples_per_send: 5000
+      capacity: 10000
+
+# Optionale Remote-Leseendpunkte
+remote_read:
+  - url: 'http://thanos-query:10901/api/v1/read'
+    read_recent: true  # Zugriff auf frische Daten

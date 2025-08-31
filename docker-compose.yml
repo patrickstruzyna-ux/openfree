@@ -1,0 +1,84 @@
+# docker-compose.yml
+version: '3.8'
+
+services:
+  app:
+    build: 
+      context: .  # Verwendet das Dockerfile im aktuellen Verzeichnis
+    ports:
+      - "5000:5000"  # Host:Container Port-Mapping
+    networks:
+      - monitoring_net
+    restart: unless-stopped
+    # Environment-Variablen können hier hinzugefügt werden
+    # environment:
+    #   - APP_ENV=production
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    ports:
+      - "9090:9090"  # Zugriff auf Prometheus-Webinterface
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml  # Konfigurationsdatei
+      - prometheus_data:/prometheus  # Persistente Metrikenspeicherung
+    networks:
+      - monitoring_net
+    restart: unless-stopped
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "3000:3000"  # Zugriff auf Grafana-Webinterface
+    volumes:
+      - grafana_data:/var/lib/grafana  # Persistente Dashboard-Speicherung
+      - ./grafana/provisioning:/etc/grafana/provisioning  # Automatisierte Konfiguration
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin  # Standard-Passwort (in Produktion ändern!)
+      - GF_USERS_ALLOW_SIGN_UP=false
+    networks:
+      - monitoring_net
+    restart: unless-stopped
+    depends_on:
+      - prometheus  # Startreihenfolge sicherstellen
+
+volumes:
+  prometheus_data:  # Persistentes Volume für Prometheus-Daten
+  grafana_data:     # Persistentes Volume für Grafana-Daten
+
+networks:
+  monitoring_net:  # Dediziertes Netzwerk für sichere Kommunikation
+```
+
+**Erforderliche Vorbereitung:**
+1. `prometheus.yml` im Projektverzeichnis erstellen mit:
+   ```yaml
+   global:
+     scrape_interval: 15s
+   
+   scrape_configs:
+     - job_name: 'python_app'
+       static_configs:
+         - targets: ['app:5000']  # Verbindung zum App-Service über Docker-Netzwerk
+   ```
+2. Verzeichnisstruktur für Grafana-Provisionierung anlegen:
+   ```
+   grafana/
+   └── provisioning/
+       ├── dashboards/
+       │   └── dashboards.yml
+       └── datasources/
+           └── datasource.yml
+   ```
+3. In `datasource.yml` Prometheus-Datenquelle konfigurieren:
+   ```yaml
+   apiVersion: 1
+   datasources:
+     - name: Prometheus
+       type: prometheus
+       access: proxy
+       url: http://prometheus:9090

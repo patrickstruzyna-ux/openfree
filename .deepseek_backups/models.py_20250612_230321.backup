@@ -1,0 +1,111 @@
+# app/db/models.py
+"""
+Datenbankmodelle für die Anwendung gemäß PRD-Anforderungen.
+
+Definiert die SQLAlchemy-ORM-Modelle für:
+- Benutzer (User)
+- Produkte (Product)
+- Bestellungen (Order)
+- Bestellpositionen (OrderItem)
+
+Beziehungen:
+- Ein Benutzer hat mehrere Bestellungen (1:n)
+- Eine Bestellung enthält mehrere Positionen (1:n)
+- Eine Position bezieht sich auf ein Produkt (n:1)
+"""
+
+from datetime import datetime
+from sqlalchemy import Column, Integer, String, Float, ForeignKey, DateTime
+from sqlalchemy.orm import relationship
+from sqlalchemy.ext.declarative import declarative_base
+
+# Basisklasse für deklarative Modelle
+Base = declarative_base()
+
+class User(Base):
+    """
+    Benutzermodell speichert Benutzerinformationen.
+
+    Attribute:
+        id (int): Eindeutige Identifikationsnummer (Primärschlüssel)
+        username (str): Eindeutiger Benutzername
+        email (str): Eindeutige E-Mail-Adresse
+        created_at (datetime): Erstellungszeitpunkt
+    """
+    __tablename__ = 'users'
+
+    id = Column(Integer, primary_key=True, index=True)
+    username = Column(String(50), unique=True, nullable=False)
+    email = Column(String(100), unique=True, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    # Beziehung zu Bestellungen
+    orders = relationship("Order", back_populates="user")
+
+class Product(Base):
+    """
+    Produktmodell speichert Artikelinformationen.
+
+    Attribute:
+        id (int): Eindeutige Identifikationsnummer (Primärschlüssel)
+        name (str): Produktname
+        description (str): Produktbeschreibung
+        price (float): Produktpreis
+        stock (int): Lagerbestand
+    """
+    __tablename__ = 'products'
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(100), nullable=False)
+    description = Column(String(500))
+    price = Column(Float, nullable=False)
+    stock = Column(Integer, default=0)
+
+    # Beziehung zu Bestellpositionen
+    order_items = relationship("OrderItem", back_populates="product")
+
+class Order(Base):
+    """
+    Bestellmodell repräsentiert Benutzerbestellungen.
+
+    Attribute:
+        id (int): Eindeutige Identifikationsnummer (Primärschlüssel)
+        user_id (int): Fremdschlüssel zu Benutzer
+        status (str): Bestellstatus (z.B. 'offen', 'bezahlt', 'versendet')
+        total_amount (float): Gesamtbetrag der Bestellung
+        created_at (datetime): Erstellungszeitpunkt
+    """
+    __tablename__ = 'orders'
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey('users.id'), nullable=False)
+    status = Column(String(20), default='open', nullable=False)
+    total_amount = Column(Float, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    # Beziehungen
+    user = relationship("User", back_populates="orders")
+    items = relationship("OrderItem", back_populates="order")
+
+class OrderItem(Base):
+    """
+    Bestellpositionsmodell für Artikel in einer Bestellung.
+
+    Attribute:
+        id (int): Eindeutige Identifikationsnummer (Primärschlüssel)
+        order_id (int): Fremdschlüssel zu Bestellung
+        product_id (int): Fremdschlüssel zu Produkt
+        quantity (int): Bestellte Menge
+        unit_price (float): Einzelpreis zum Zeitpunkt der Bestellung
+    """
+    __tablename__ = 'order_items'
+
+    id = Column(Integer, primary_key=True, index=True)
+    order_id = Column(Integer, ForeignKey('orders.id'), nullable=False)
+    product_id = Column(Integer, ForeignKey('products.id'), nullable=False)
+    quantity = Column(Integer, nullable=False)
+    unit_price = Column(Float, nullable=False)
+
+    # Beziehungen
+    order = relationship("Order", back_populates="items")
+    product = relationship("Product", back_populates="order_items")

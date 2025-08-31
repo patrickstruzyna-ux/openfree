@@ -1,0 +1,89 @@
+# Betriebssystem-spezifische Dateien
+.DS_Store
+Thumbs.db
+
+# Editor-spezifische Einstellungen
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Abhängigkeitsverzeichnisse
+node_modules/
+__pycache__/
+.pnpm-store/
+vendor/
+bower_components/
+
+# Build-Ausgaben
+dist/
+build/
+out/
+target/
+*.exe
+*.dll
+*.class
+*.jar
+
+# Log- und Datenbankdateien
+*.log
+*.sql
+*.sqlite
+
+# Umgebungsvariablen
+.env
+.env.local
+.env.*.local
+
+# Test- und Coverage-Berichte
+coverage/
+*.lcov
+test-results/
+
+# Systemdateien
+*.bak
+*.tmp
+*.swp
+*~
+
+# Dokumentation
+docs/_build/
+site/
+
+# Paketmanager-Dateien
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# Kompilierte Assets (CSS, JS)
+/assets/*.css
+/assets/*.js
+*.min.*
+
+# Betriebsartefakte
+*.pid
+*.seed
+*.pid.lock
+
+# IDE History
+.history/*
+
+# Added by Task Master AI
+# Logs
+logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+dev-debug.log
+# Dependency directories
+# Environment variables
+# Editor directories and files
+.idea
+.vscode
+# OS specific
+# Task files
+tasks.json
+tasks/ 

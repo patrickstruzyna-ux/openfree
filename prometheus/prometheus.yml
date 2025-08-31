@@ -1,0 +1,64 @@
+# prometheus/prometheus.yml
+# Konfiguration für Prometheus Server
+
+global:
+  # Standardmäßiges Scrape-Intervall
+  scrape_interval: 15s
+  # Timeout für Scrape-Operationen
+  scrape_timeout: 10s
+
+# Konfiguration für Alertmanager (optional)
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: []
+          # - alertmanager:9093  # Aktivieren und anpassen bei Alertmanager-Nutzung
+
+# Regeldateien für Alerting und Recording Rules (optional)
+rule_files:
+  - "rules/*.yml"
+  # - "first_rules.yml"
+  # - "second_rules.yml"
+
+# Scrape-Konfigurationen für Überwachungsziele
+scrape_configs:
+  # Überwachung des Prometheus-Servers selbst
+  - job_name: "prometheus"
+    # Metriken-Pfad (Standardendpunkt)
+    metrics_path: /metrics
+    # Statische Konfiguration der Ziele
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # Überwachung der FastAPI-Anwendung
+  - job_name: "fastapi-app"
+    # Endpunkt für Anwendungsmetriken
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["host.docker.internal:8000"]  # Anpassen bei Docker-Nutzung
+        labels:
+          service: "fastapi-app"
+    # Konfiguration für relabeling (optional)
+    relabel_configs:
+      - source_labels: [__address__]
+        regex: "(.*):8000"
+        target_label: instance
+        replacement: "$1:8000"
+
+  # Überwachung der PostgreSQL-Datenbank
+  - job_name: "postgres"
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["host.docker.internal:9187"]  # PostgreSQL Exporter
+        labels:
+          service: "postgres-db"
+    relabel_configs:
+      - source_labels: [__address__]
+        regex: "(.*):9187"
+        target_label: instance
+        replacement: "$1:9187"
+
+# Hinweise:
+# - 'host.docker.internal' funktioniert in Docker-Umgebungen
+# - Für Kubernetes: Ersetzen durch Service-Namen (z.B. fastapi-service:8000)
+# - PostgreSQL erfordert separaten Exporterservice (postgres_exporter)

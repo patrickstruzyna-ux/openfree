@@ -1,0 +1,31 @@
+# Konfiguration der Prometheus-Datenquelle für Grafana
+# Diese Datei wird automatisch beim Start von Grafana geladen
+apiVersion: 1  # Verwendet das ältere API-Format für Abwärtskompatibilität
+
+datasources:
+  # Prometheus Hauptdatenquelle
+  - name: Prometheus
+    type: prometheus  # Datenquellentyp
+    access: proxy    # Grafana leitet Anfragen über den Proxy weiter
+    orgId: 1         # Standard-Organisations-ID
+    url: http://prometheus:9090  # Prometheus Service-URL im Kubernetes-Cluster
+    isDefault: true  # Als Standard-Datenquelle festlegen
+    version: 1       # Konfigurationsversion
+    editable: false  # Verhindert Bearbeitung in der Weboberfläche
+
+    # Sicherheitseinstellungen
+    basicAuth: false  # Keine HTTP-Basic-Authentifizierung
+
+    # Metadaten
+    jsonData:
+      httpMethod: POST  # Bessere Performance bei großen Abfragen
+      timeInterval: 30s # Downsampling-Intervall für Langzeitdaten
+
+    # TLS-Einstellungen (deaktiviert)
+    secureJsonData:
+      tlsSkipVerify: true  # Nur für interne Cluster ohne öffentliches Zertifikat
+
+# Hinweis: Bei Verwendung in Produktion:
+# - TLS aktivieren und Zertifikate konfigurieren
+# - Authentifizierung über secureJsonData hinzufügen
+# - Exakte Service-URL an Kubernetes-Namensraum anpassen

@@ -1,0 +1,50 @@
+# main.py
+"""
+Hauptanwendungsdatei für das FastAPI-Projekt
+
+Diese Datei initialisiert die FastAPI-Anwendung, bindet Routen ein,
+konfiguriert Event-Handler und stellt den Hauptendpunkt für den API-Zugriff bereit.
+"""
+
+import os
+from fastapi import FastAPI
+from app.db.base import Base
+from app.db.session import engine
+from app.api.v1.health import router as health_router
+
+# Initialisiere die FastAPI-Anwendung mit Metadaten für Dokumentation
+app = FastAPI(
+    title="Project API",
+    description="Haupt-API für das Projekt",
+    version="1.0.0",
+    openapi_url="/api/v1/openapi.json",
+    docs_url="/api/v1/docs",
+    redoc_url="/api/v1/redoc",
+)
+
+# Router für API-Versionen einbinden
+app.include_router(health_router, prefix="/api/v1")
+
+@app.on_event("startup")
+def on_startup():
+    """
+    Event-Handler für Anwendungsstart
+    
+    Erstellt Datenbanktabellen bei Bedarf basierend auf Umgebungsvariable.
+    In Produktion sollte dieser Mechanismus durch Migrationstools ersetzt werden.
+    """
+    if os.getenv("CREATE_DB_ON_START", "false").lower() in ("true", "1", "yes"):
+        Base.metadata.create_all(bind=engine)
+
+@app.get("/")
+def root():
+    """
+    Root-Endpunkt der Anwendung
+    
+    Stellt einen einfachen Begrüßungsendpunkt bereit und verweist auf die API-Dokumentation.
+    """
+    return {
+        "message": "Willkommen zur Projekt-API",
+        "docs": "/api/v1/docs",
+        "health_check": "/api/v1/health/status"
+    }

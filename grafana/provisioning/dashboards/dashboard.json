@@ -1,0 +1,142 @@
+{
+  "dashboard": {
+    "id": null,
+    "uid": "app-metrics-dashboard",
+    "title": "Anwendungsmetriken",
+    "tags": ["monitoring", "api", "database"],
+    "timezone": "browser",
+    "schemaVersion": 37,
+    "version": 1,
+    "refresh": "10s",
+    "panels": [
+      {
+        "id": 1,
+        "title": "HTTP Anfragen pro Minute",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8},
+        "datasource": "${DS_PROMETHEUS}",
+        "targets": [
+          {
+            "expr": "sum(rate(http_requests_total{job=\"$application\"}[1m]))",
+            "legendFormat": "{{method}} {{endpoint}}",
+            "refId": "A"
+          }
+        ],
+        "xaxis": {"mode": "time", "show": true},
+        "yaxis": {"format": "reqpm", "min": 0}
+      },
+      {
+        "id": 2,
+        "title": "Durchschnittliche Antwortzeit (ms)",
+        "type": "graph",
+        "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8},
+        "datasource": "${DS_PROMETHEUS}",
+        "targets": [
+          {
+            "expr": "avg(http_request_duration_seconds{job=\"$application\"}) * 1000",
+            "legendFormat": "{{endpoint}}",
+            "refId": "B"
+          }
+        ],
+        "xaxis": {"mode": "time", "show": true},
+        "yaxis": {"format": "ms", "min": 0}
+      },
+      {
+        "id": 3,
+        "title": "Fehlerrate",
+        "type": "stat",
+        "gridPos": {"x": 0, "y": 8, "w": 6, "h": 4},
+        "datasource": "${DS_PROMETHEUS}",
+        "targets": [
+          {
+            "expr": "sum(rate(http_requests_total{job=\"$application\", status=~\"5..\"}[1m])) / sum(rate(http_requests_total{job=\"$application\"}[1m]))",
+            "format": "time_series",
+            "refId": "C"
+          }
+        ],
+        "options": {
+          "reduceOptions": {"values": false, "calcs": ["last"]},
+          "orientation": "horizontal",
+          "textMode": "value",
+          "colorMode": "value"
+        },
+        "fieldConfig": {
+          "defaults": {
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"value": null, "color": "green"},
+                {"value": 0.05, "color": "red"}
+              ]
+            },
+            "unit": "percentunit"
+          }
+        }
+      },
+      {
+        "id": 4,
+        "title": "DB Abfragedauer (ms)",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 12, "w": 12, "h": 8},
+        "datasource": "${DS_PROMETHEUS}",
+        "targets": [
+          {
+            "expr": "avg(db_query_duration_seconds{job=\"$application\"}) * 1000",
+            "legendFormat": "{{query_type}}",
+            "refId": "D"
+          }
+        ],
+        "xaxis": {"mode": "time", "show": true},
+        "yaxis": {"format": "ms", "min": 0}
+      },
+      {
+        "id": 5,
+        "title": "DB Verbindungsfehler",
+        "type": "stat",
+        "gridPos": {"x": 6, "y": 8, "w": 6, "h": 4},
+        "datasource": "${DS_PROMETHEUS}",
+        "targets": [
+          {
+            "expr": "sum(db_connection_errors_total{job=\"$application\"})",
+            "format": "time_series",
+            "refId": "E"
+          }
+        ],
+        "options": {
+          "reduceOptions": {"values": false, "calcs": ["last"]},
+          "orientation": "horizontal",
+          "textMode": "value"
+        },
+        "fieldConfig": {
+          "defaults": {
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"value": null, "color": "green"},
+                {"value": 1, "color": "red"}
+              ]
+            },
+            "unit": "none"
+          }
+        }
+      }
+    ],
+    "templating": {
+      "list": [
+        {
+          "name": "application",
+          "label": "Anwendung",
+          "type": "query",
+          "datasource": "${DS_PROMETHEUS}",
+          "query": "label_values(http_requests_total, job)"
+        }
+      ]
+    },
+    "time": {
+      "from": "now-30m",
+      "to": "now"
+    }
+  },
+  "folderId": 0,
+  "overwrite": true
+}

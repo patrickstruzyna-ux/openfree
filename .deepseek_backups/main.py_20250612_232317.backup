@@ -1,0 +1,74 @@
+# main.py
+"""
+Hauptanwendungsdatei für das FastAPI-Projekt
+
+Diese Datei dient als zentraler Einstiegspunkt für die Anwendung. Sie konfiguriert
+die FastAPI-Instanz, bindet die API-Router ein und definiert grundlegende
+Anwendungsmetadaten. Zusätzlich werden Event-Handler für Lebenszyklusereignisse
+wie Startup und Shutdown implementiert.
+"""
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from app.api.v1.health import router as health_router
+from app.db.session import engine
+from app.db.base import Base
+
+# Erstelle die FastAPI-Anwendungsinstanz
+app = FastAPI(
+    title="API-Projekt",
+    description="Haupt-API für das Projekt",
+    version="1.0.0",
+    openapi_url="/api/v1/openapi.json",
+    docs_url="/api/v1/docs",
+    redoc_url="/api/v1/redoc",
+)
+
+# Konfiguriere CORS (Cross-Origin Resource Sharing)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # Für Produktion einschränken
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Bindet die Router für API-Versionen ein
+app.include_router(health_router, prefix="/api/v1")
+
+@app.on_event("startup")
+def on_startup():
+    """
+    Startup-Event-Handler: Wird beim Anwendungsstart ausgeführt.
+    
+    Initialisiert die Datenbanktabellen (im Produktionsbetrieb sollte Migration
+    verwendet werden). Dieser Handler dient primär der Entwicklungsumgebung.
+    """
+    Base.metadata.create_all(bind=engine)
+
+@app.on_event("shutdown")
+def on_shutdown():
+    """
+    Shutdown-Event-Handler: Wird beim Herunterfahren der Anwendung ausgeführt.
+    
+    Schließt die Datenbankverbindungen ordnungsgemäß und führt Aufräumarbeiten durch.
+    """
+    engine.dispose()
+
+@app.get("/")
+def root():
+    """
+    Root-Endpunkt für die API.
+    
+    Stellt eine einfache Willkommensnachricht und grundlegende Informationen
+    über den API-Status bereit.
+    
+    Returns:
+        dict: Willkommensnachricht und API-Status
+    """
+    return {
+        "message": "Willkommen zur Projekt-API",
+        "status": "online",
+        "docs": "/api/v1/docs",
+        "redoc": "/api/v1/redoc"
+    }
